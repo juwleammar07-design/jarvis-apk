@@ -1,0 +1,21 @@
+{
+  "name": "jarvis-mark-vii-pwa",
+  "version": "1.0.0",
+  "description": "Iron Man style J.A.R.V.I.S. installable personal AI assistant PWA for Android, iPhone, and Desktop.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "icons": "node generate-icons.mjs",
+    "build:www": "node build-www.mjs",
+    "android:icons": "node generate-android-icons.mjs",
+    "android:sync": "node build-www.mjs && npx cap sync android"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  }
+}

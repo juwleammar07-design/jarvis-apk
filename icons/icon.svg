@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#0b2840"/>
+      <stop offset="65%" stop-color="#040d1a"/>
+      <stop offset="100%" stop-color="#02050b"/>
+    </radialGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#a5f3fc"/>
+      <stop offset="58%" stop-color="#00e5ff" stop-opacity="0.9"/>
+      <stop offset="85%" stop-color="#0284c7" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGlow)"/>
+
+  <!-- Subtle corner HUD brackets -->
+  <g stroke="#00e5ff" stroke-opacity="0.35" stroke-width="5" fill="none" stroke-linecap="round">
+    <path d="M56 108 V64 H100"/>
+    <path d="M456 108 V64 H412"/>
+    <path d="M56 404 V448 H100"/>
+    <path d="M456 404 V448 H412"/>
+  </g>
+
+  <!-- Outer segmented telemetry ring -->
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#00e5ff" stroke-opacity="0.22" stroke-width="3"/>
+  <circle cx="256" cy="256" r="182" fill="none" stroke="#00e5ff" stroke-width="7" stroke-dasharray="58 22" stroke-linecap="round" filter="url(#glow)"/>
+  <circle cx="256" cy="256" r="162" fill="none" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="3" stroke-dasharray="6 14"/>
+
+  <!-- Outer housing ring -->
+  <circle cx="256" cy="256" r="144" fill="#030f1e" fill-opacity="0.7" stroke="#00e5ff" stroke-width="8" filter="url(#glow)"/>
+
+  <!-- 10 Arc Reactor copper/cyan coils -->
+  <g stroke="#7dd3fc" stroke-width="14" stroke-linecap="butt" opacity="0.95" filter="url(#glow)">
+    <line x1="256" y1="116" x2="256" y2="152"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(36 256 256)"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(72 256 256)"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(108 256 256)"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(144 256 256)"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(180 256 256)"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(216 256 256)"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(252 256 256)"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(288 256 256)"/>
+    <line x1="256" y1="116" x2="256" y2="152" transform="rotate(324 256 256)"/>
+  </g>
+
+  <!-- Inner structural ring -->
+  <circle cx="256" cy="256" r="102" fill="none" stroke="#00e5ff" stroke-width="6" filter="url(#glow)"/>
+  <circle cx="256" cy="256" r="88" fill="none" stroke="#bae6fd" stroke-opacity="0.7" stroke-width="2" stroke-dasharray="28 12"/>
+
+  <!-- Classic Mark-VI triangular accent hint -->
+  <polygon points="256,184 318,292 194,292" fill="none" stroke="#e0f2fe" stroke-opacity="0.65" stroke-width="5" stroke-linejoin="round" filter="url(#glow)"/>
+
+  <!-- Ambient plasma bloom -->
+  <circle cx="256" cy="256" r="110" fill="url(#coreGlow)"/>
+
+  <!-- Core ring + brilliant white core -->
+  <circle cx="256" cy="256" r="56" fill="#0ea5e9" fill-opacity="0.35" stroke="#e0f2fe" stroke-width="7" filter="url(#glow)"/>
+  <circle cx="256" cy="256" r="34" fill="#ffffff" filter="url(#glow)"/>
+</svg>

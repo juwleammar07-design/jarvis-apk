@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyan">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>J.A.R.V.I.S. — Mark VII Assistant</title>
+
+  <!-- PWA Installable Metadata -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#02060d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JARVIS" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- Sci-fi HUD Fonts with fast offline fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Subtle ambient HUD grid & vignette -->
+  <div class="hud-backdrop" aria-hidden="true">
+    <div class="hud-grid"></div>
+    <div class="hud-scanline"></div>
+    <div class="hud-vignette"></div>
+  </div>
+
+  <!-- Cinematic Boot Overlay -->
+  <div id="bootScreen" class="boot-screen" role="dialog" aria-label="JARVIS Boot Sequence">
+    <div class="boot-inner">
+      <div class="boot-ring-wrap">
+        <div class="boot-ring boot-ring-outer"></div>
+        <div class="boot-ring boot-ring-inner"></div>
+        <div class="boot-core"></div>
+      </div>
+      <div class="boot-brand">STARK INDUSTRIES // MARK VII</div>
+      <h1 class="boot-title">J.A.R.V.I.S.</h1>
+      <div class="boot-progress-track">
+        <div id="bootBar" class="boot-progress-bar"></div>
+      </div>
+      <p id="bootStatus" class="boot-status">INITIALIZING ARC REACTOR...</p>
+      <button id="bootSkip" class="boot-skip" type="button">TAP TO ENGAGE</button>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- Top Telemetry Bar -->
+    <header class="hud-header">
+      <div class="header-left">
+        <span class="status-dot" id="headerStatusDot"></span>
+        <div class="header-brand">
+          <span class="brand-name">J.A.R.V.I.S.</span>
+          <span class="brand-sub" id="modeBadge">MK-VII // LOCAL CORE</span>
+        </div>
+      </div>
+      <div class="header-telemetry">
+        <button class="chip-btn" id="weatherChip" type="button" title="Refresh weather">
+          <span class="chip-label" id="weatherText">--°C</span>
+        </button>
+        <div class="chip-static" id="batteryChip" title="Battery status">
+          <span id="batteryText">--%</span>
+        </div>
+        <div class="chip-clock" id="clockText">00:00</div>
+      </div>
+    </header>
+
+    <!-- View Container -->
+    <main class="hud-main">
+      <!-- TAB 1: CORE -->
+      <section id="view-core" class="hud-view active" aria-label="JARVIS Core">
+        <!-- Quick Install Banner (shows automatically when installable or on mobile browser) -->
+        <div id="installBanner" class="install-banner hidden">
+          <div class="install-banner-text">
+            <strong>Install J.A.R.V.I.S. App</strong>
+            <span>Home screen par full-screen app jaise chalao</span>
+          </div>
+          <button id="installBannerBtn" class="hud-btn hud-btn-primary hud-btn-sm" type="button">INSTALL</button>
+          <button id="installBannerClose" class="icon-btn-sm" type="button" aria-label="Dismiss">✕</button>
+        </div>
+
+        <!-- Arc Reactor Centerpiece -->
+        <div class="reactor-stage">
+          <div class="hud-corner hud-tl"></div>
+          <div class="hud-corner hud-tr"></div>
+          <div class="hud-corner hud-bl"></div>
+          <div class="hud-corner hud-br"></div>
+
+          <div class="reactor-telemetry-top">
+            <span id="reactorStateLabel" class="state-pill state-standby">STANDBY</span>
+            <span id="wakeWordBadge" class="wake-pill hidden">WAKE: "JARVIS"</span>
+          </div>
+
+          <button id="reactorBtn" class="reactor-button" type="button" aria-label="Tap to speak with JARVIS">
+            <canvas id="reactorCanvas" width="420" height="420"></canvas>
+            <div class="reactor-hint" id="reactorHint">TAP TO SPEAK</div>
+          </button>
+
+          <div class="live-transcript hidden" id="liveTranscript">Listening...</div>
+        </div>
+
+        <!-- Latest Response Card -->
+        <div class="response-panel" aria-live="polite">
+          <div class="response-meta">
+            <span class="response-label" id="responseSpeaker">J.A.R.V.I.S.</span>
+            <div class="response-actions">
+              <button id="speakLastBtn" class="mini-action" type="button" title="Speak reply">🔊</button>
+              <button id="copyLastBtn" class="mini-action" type="button" title="Copy reply">⧉</button>
+            </div>
+          </div>
+          <p id="responseText" class="response-text">
+            Systems online, Sir. Arc reactor at optimal output. Tap the core or type a command — how may I assist you?
+          </p>
+          <div id="responseExtras" class="response-extras"></div>
+        </div>
+
+        <!-- Active Timer Mini Pill -->
+        <div id="activeTimerStrip" class="timer-strip hidden">
+          <span class="timer-dot"></span>
+          <span id="activeTimerLabel">TIMER</span>
+          <strong id="activeTimerCountdown">00:00</strong>
+          <button id="cancelTimerBtn" class="mini-action" type="button" aria-label="Cancel timer">✕</button>
+        </div>
+
+        <!-- Quick Command Chips -->
+        <div class="quick-chips" role="list" aria-label="Quick commands">
+          <button class="q-chip" data-cmd="Time aur date kya hai?" type="button">🕒 Time</button>
+          <button class="q-chip" data-cmd="Aaj ka weather batao" type="button">🌤 Weather</button>
+          <button class="q-chip" data-cmd="5 minute ka timer lagao" type="button">⏱ 5m Timer</button>
+          <button class="q-chip" data-cmd="Battery status check karo" type="button">🔋 Battery</button>
+          <button class="q-chip" data-cmd="Ek cool joke sunao" type="button">😄 Joke</button>
+          <button class="q-chip" data-cmd="System diagnostics run karo" type="button">⚡ Diagnostics</button>
+        </div>
+
+        <!-- Bottom Command Composer -->
+        <form id="commandForm" class="command-bar" autocomplete="off">
+          <input
+            id="commandInput"
+            class="command-input"
+            type="text"
+            placeholder="Command bolo ya type karo, Sir..."
+            aria-label="Command input"
+          />
+          <button id="micBtn" class="orb-btn mic-btn" type="button" aria-label="Toggle voice input">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </button>
+          <button id="sendBtn" class="orb-btn send-btn" type="submit" aria-label="Send command">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB 2: MISSION LOG -->
+      <section id="view-log" class="hud-view" aria-label="Conversation Log">
+        <div class="section-header">
+          <div>
+            <h2>MISSION LOG</h2>
+            <p class="section-sub">Complete voice &amp; text interaction history</p>
+          </div>
+          <button id="clearLogBtn" class="hud-btn hud-btn-sm hud-btn-danger" type="button">CLEAR</button>
+        </div>
+        <div id="logList" class="log-list"></div>
+      </section>
+
+      <!-- TAB 3: OPS (Tasks, Timers, Memory) -->
+      <section id="view-ops" class="hud-view" aria-label="Tasks Timers and Memory">
+        <div class="section-header">
+          <div>
+            <h2>OPERATIONS</h2>
+            <p class="section-sub">Reminders, active timers &amp; JARVIS memory</p>
+          </div>
+        </div>
+
+        <!-- Timers Card -->
+        <div class="hud-card">
+          <div class="card-title-row">
+            <h3>ACTIVE TIMERS</h3>
+            <span class="mono-dim" id="timerCountBadge">0</span>
+          </div>
+          <div class="inline-row">
+            <input id="timerMinutesInput" class="hud-input" type="number" min="1" max="720" placeholder="Minutes" />
+            <input id="timerLabelInput" class="hud-input" type="text" placeholder="Label (optional)" />
+            <button id="addTimerBtn" class="hud-btn hud-btn-primary hud-btn-sm" type="button">START</button>
+          </div>
+          <div id="timerList" class="stack-list"></div>
+        </div>
+
+        <!-- Tasks / Reminders Card -->
+        <div class="hud-card">
+          <div class="card-title-row">
+            <h3>TASKS &amp; REMINDERS</h3>
+            <span class="mono-dim" id="taskCountBadge">0</span>
+          </div>
+          <div class="inline-row">
+            <input id="taskInput" class="hud-input" type="text" placeholder="Add reminder or task..." />
+            <button id="addTaskBtn" class="hud-btn hud-btn-primary hud-btn-sm" type="button">ADD</button>
+          </div>
+          <div id="taskList" class="stack-list"></div>
+        </div>
+
+        <!-- Personal Memory Card -->
+        <div class="hud-card">
+          <div class="card-title-row">
+            <h3>MEMORY BANK</h3>
+            <span class="mono-dim" id="memoryCountBadge">0</span>
+          </div>
+          <div class="inline-row">
+            <input id="memoryInput" class="hud-input" type="text" placeholder='e.g. "My bike number is DL..."' />
+            <button id="addMemoryBtn" class="hud-btn hud-btn-primary hud-btn-sm" type="button">SAVE</button>
+          </div>
+          <div id="memoryList" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SYSTEM & INSTALL SETTINGS -->
+      <section id="view-sys" class="hud-view" aria-label="System Settings">
+        <div class="section-header">
+          <div>
+            <h2>SYSTEM CONFIG</h2>
+            <p class="section-sub">Install app, AI brain, voice &amp; HUD theme</p>
+          </div>
+        </div>
+
+        <!-- Install on Phone Card -->
+        <div class="hud-card card-highlight">
+          <div class="card-title-row">
+            <h3>INSTALL ON PHONE</h3>
+            <span class="pill-tag" id="installStatusTag">PWA READY</span>
+          </div>
+          <p class="card-desc">
+            Is app ko apne phone ke Home Screen pe install karo — bilkul native Iron Man app ki tarah full-screen khulega, offline UI load hoga, aur icon bhi Arc Reactor ka aayega.
+          </p>
+          <div class="btn-row">
+            <button id="sysInstallBtn" class="hud-btn hud-btn-primary" type="button">📲 INSTALL APP</button>
+            <button id="iosGuideBtn" class="hud-btn" type="button">iPhone / Manual Guide</button>
+          </div>
+        </div>
+
+        <!-- AI Brain Settings -->
+        <div class="hud-card">
+          <div class="card-title-row">
+            <h3>AI NEURAL CORE</h3>
+            <span class="pill-tag" id="brainStatusTag">LOCAL</span>
+          </div>
+          <p class="card-desc">
+            Bina API key ke bhi Jarvis kaam karta hai (timers, tasks, weather, jokes, calc, phone shortcuts). Full ChatGPT/Gemini level intelligence ke liye free Gemini API key yahan dalo — key sirf tumhare phone me save hoti hai.
+          </p>
+          <label class="field-label" for="apiKeyInput">Gemini API Key (Optional — Google AI Studio)</label>
+          <div class="inline-row">
+            <input id="apiKeyInput" class="hud-input" type="password" placeholder="AIza..." autocomplete="off" />
+            <button id="toggleKeyBtn" class="hud-btn hud-btn-sm" type="button">SHOW</button>
+          </div>
+
+          <label class="field-label" for="modelSelect">Gemini Model</label>
+          <select id="modelSelect" class="hud-input">
+            <option value="gemini-helium">gemini-helium (Fast &amp; Smart — Recommended)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra Fast)</option>
+          </select>
+
+          <div class="btn-row">
+            <button id="saveKeyBtn" class="hud-btn hud-btn-primary" type="button">SAVE KEY</button>
+            <button id="testAiBtn" class="hud-btn" type="button">TEST LINK</button>
+            <button id="resetChatMemBtn" class="hud-btn hud-btn-danger" type="button">RESET CTX</button>
+          </div>
+          <p id="aiTestResult" class="hint-text"></p>
+        </div>
+
+        <!-- Personalization & Voice -->
+        <div class="hud-card">
+          <div class="card-title-row">
+            <h3>IDENTITY &amp; VOICE</h3>
+          </div>
+
+          <label class="field-label" for="userTitleInput">What should JARVIS call you?</label>
+          <input id="userTitleInput" class="hud-input" type="text" placeholder="Sir / Boss / Tony / Your Name" />
+
+          <label class="field-label" for="voiceLangSelect">Voice Recognition Language</label>
+          <select id="voiceLangSelect" class="hud-input">
+            <option value="en-IN">English (India) / Hinglish</option>
+            <option value="hi-IN">Hindi (हिन्दी)</option>
+            <option value="en-US">English (US)</option>
+          </select>
+
+          <label class="field-label" for="speechRateRange">Voice Speed: <span id="speechRateVal">1.05x</span></label>
+          <input id="speechRateRange" class="hud-slider" type="range" min="0.8" max="1.35" step="0.05" value="1.05" />
+
+          <div class="toggle-row">
+            <div>
+              <strong>Auto-Speak Replies</strong>
+              <span>Jarvis jawab bol kar sunaye</span>
+            </div>
+            <input id="autoSpeakToggle" type="checkbox" class="hud-switch" checked />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>HUD Sound Effects</strong>
+              <span>Sci-fi beeps, chimes &amp; boot audio</span>
+            </div>
+            <input id="sfxToggle" type="checkbox" class="hud-switch" checked />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Wake Word ("Jarvis")</strong>
+              <span>App open hone par naam sun kar active ho</span>
+            </div>
+            <input id="wakeWordToggle" type="checkbox" class="hud-switch" />
+          </div>
+        </div>
+
+        <!-- HUD Theme Selector -->
+        <div class="hud-card">
+          <div class="card-title-row">
+            <h3>ARMOR HUD THEME</h3>
+          </div>
+          <div class="theme-grid">
+            <button class="theme-swatch" data-set-theme="cyan" type="button">
+              <span class="swatch-dot swatch-cyan"></span>
+              <span>MK-VII Cyan</span>
+            </button>
+            <button class="theme-swatch" data-set-theme="amber" type="button">
+              <span class="swatch-dot swatch-amber"></span>
+              <span>Gold Amber</span>
+            </button>
+            <button class="theme-swatch" data-set-theme="crimson" type="button">
+              <span class="swatch-dot swatch-crimson"></span>
+              <span>MK-L Crimson</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Diagnostics Card -->
+        <div class="hud-card">
+          <div class="card-title-row">
+            <h3>DEVICE TELEMETRY</h3>
+          </div>
+          <div id="diagGrid" class="diag-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Dock -->
+    <nav class="hud-nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="core" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9">
+          <circle cx="12" cy="12" r="9"/>
+          <circle cx="12" cy="12" r="4"/>
+          <line x1="12" y1="3" x2="12" y2="6"/>
+          <line x1="12" y1="18" x2="12" y2="21"/>
+          <line x1="3" y1="12" x2="6" y2="12"/>
+          <line x1="18" y1="12" x2="21" y2="12"/>
+        </svg>
+        <span>CORE</span>
+      </button>
+      <button class="nav-btn" data-tab="log" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>LOG</span>
+      </button>
+      <button class="nav-btn" data-tab="ops" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <span>OPS</span>
+      </button>
+      <button class="nav-btn" data-tab="sys" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>SYS</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Install Guide Modal (Android + iPhone) -->
+  <div id="installModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-backdrop" id="installModalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="installModalTitle">INSTALL J.A.R.V.I.S. ON PHONE</h3>
+        <button id="installModalClose" class="icon-btn-sm" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-block">
+          <strong>🤖 Android (Chrome)</strong>
+          <ol>
+            <li>Chrome me app open karo (HTTPS URL pe).</li>
+            <li>Top-right <b>⋮</b> menu dabao.</li>
+            <li><b>"Install app"</b> ya <b>"Add to Home screen"</b> select karo.</li>
+            <li>Home Screen pe glowing Arc Reactor app aa jayega!</li>
+          </ol>
+        </div>
+        <div class="guide-block">
+          <strong>🍎 iPhone (Safari)</strong>
+          <ol>
+            <li>Safari me app open karo.</li>
+            <li>Neeche <b>Share (□↑)</b> button dabao.</li>
+            <li>Scroll karke <b>"Add to Home Screen"</b> tap karo.</li>
+            <li><b>"Add"</b> dabate hi full-screen JARVIS app ready!</li>
+          </ol>
+        </div>
+        <p class="hint-text">
+          Tip: Mic aur install prompt ke liye phone par HTTPS link zaroori hota hai (Netlify Drop / Vercel / GitHub Pages pe free deploy ho jata hai — README me 2-minute steps diye hain).
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

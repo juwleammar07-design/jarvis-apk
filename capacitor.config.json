@@ -1,0 +1,15 @@
+{
+  "appId": "com.stark.jarvis",
+  "appName": "JARVIS",
+  "webDir": "www",
+  "backgroundColor": "#02060d",
+  "android": {
+    "backgroundColor": "#02060d",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
